@@ -76,6 +76,56 @@ func TestRedactTextOneCasePerClass(t *testing.T) {
 	}
 }
 
+// TestRedactTextNationalityCountryNames proves the nationality class also
+// matches common country names, with the same precision rules as the
+// demonyms: whole-word boundary matching, the nationality token, per-class
+// counts, and no redaction of ordinary non-sensitive words.
+func TestRedactTextNationalityCountryNames(t *testing.T) {
+	countries := []string{
+		"Germany", "Argentina", "Mexico", "Spain", "Colombia",
+		"France", "Brazil", "Italy", "Japan", "China", "India",
+		"Peru", "Chile", "Venezuela", "Cuba",
+	}
+	for _, country := range countries {
+		out, rep := RedactText(country)
+		want := "[REDACTED:nationality]"
+		if out != want {
+			t.Errorf("RedactText(%q) = %q, want %q", country, out, want)
+		}
+		if got := rep.Counts[SensitiveNationality]; got != 1 {
+			t.Errorf("RedactText(%q): Counts[nationality] = %d, want 1", country, got)
+		}
+		if rep.Total != 1 {
+			t.Errorf("RedactText(%q): Total = %d, want 1", country, rep.Total)
+		}
+		for _, c := range AllSensitiveClasses {
+			if c != SensitiveNationality && rep.Counts[c] != 0 {
+				t.Errorf("RedactText(%q): Counts[%s] = %d, want 0", country, c, rep.Counts[c])
+			}
+		}
+	}
+
+	// Same precision rules as demonyms: the country redacts inside a normal
+	// sentence and the surrounding non-sensitive text is preserved.
+	in := "Germany exports the billing update on time."
+	out, _ := RedactText(in)
+	want := "[REDACTED:nationality] exports the billing update on time."
+	if out != want {
+		t.Errorf("RedactText(%q) = %q, want %q", in, out, want)
+	}
+
+	// Ordinary words are not redacted: no country or demonym appears as a
+	// whole word, so nothing is replaced and the report is zero.
+	clean := "The engineer presented the deliverables and exported the report on time."
+	cleanOut, cleanRep := RedactText(clean)
+	if cleanOut != clean {
+		t.Errorf("RedactText changed text without protected attributes: got %q, want %q", cleanOut, clean)
+	}
+	if cleanRep.Total != 0 {
+		t.Errorf("Total = %d, want 0 for ordinary performance text", cleanRep.Total)
+	}
+}
+
 // TestRedactTextLeavesOrdinaryPerformanceWordsAlone pins precision: no
 // protected-attribute phrase means no replacement and a zero report.
 func TestRedactTextLeavesOrdinaryPerformanceWordsAlone(t *testing.T) {

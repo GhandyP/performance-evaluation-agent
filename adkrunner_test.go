@@ -294,3 +294,38 @@ func TestStaticOfflineModelDefaultDraft(t *testing.T) {
 		}
 	}
 }
+
+// TestModelRequestHasNoTools proves the S4 no-tools invariant at the model
+// boundary: when ADKConfig.Tools is nil, the raw *model.LLMRequest the agent
+// sends to the model carries no tools at all.
+func TestModelRequestHasNoTools(t *testing.T) {
+	t.Setenv("GOOGLE_API_KEY", "")
+
+	var gotReq *model.LLMRequest
+	res, err := RunADKSession(
+		context.Background(),
+		offlineConfig(func(req *model.LLMRequest) string {
+			gotReq = req
+			return "offline draft text"
+		}),
+		"manager-01",
+		"sess-no-tools",
+		"Draft the performance review.",
+	)
+	if err != nil {
+		t.Fatalf("RunADKSession() error = %v", err)
+	}
+	if res.Text != "offline draft text" {
+		t.Fatalf("Text = %q, want %q", res.Text, "offline draft text")
+	}
+	if gotReq == nil {
+		t.Fatal("responder was never called; no *model.LLMRequest captured")
+	}
+
+	if len(gotReq.Tools) != 0 {
+		t.Errorf("len(LLMRequest.Tools) = %d, want 0", len(gotReq.Tools))
+	}
+	if gotReq.Config != nil && len(gotReq.Config.Tools) != 0 {
+		t.Errorf("len(LLMRequest.Config.Tools) = %d, want 0", len(gotReq.Config.Tools))
+	}
+}

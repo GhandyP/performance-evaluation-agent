@@ -66,7 +66,7 @@ func buildRedactionRules() []redactionRule {
 		{SensitiveGender, `(?:they|she|he)\s*/\s*(?:hers|their|them|they|she|him|his|her|he)`},
 		{SensitiveGender, `himself|herself|hers|she|him|his|her|he|female|women|woman|male|man|men`},
 		{SensitiveEthnicity, `african[\s-]american|latin[aox]|hispanic|biracial|multiracial|caucasian|person of color|people of color|asian|black|white`},
-		{SensitiveNationality, `argentin(?:ian|e)|american|mexican|canadian|brazilian|colombian|german|french|italian|spanish|british|irish|polish|dutch|russian|chinese|japanese|korean|indian|nigerian|egyptian|turkish|pakistani|vietnamese|filipino|indonesian|thai|european`},
+		{SensitiveNationality, `argentin(?:ian|ine|a(?:n|ne)?)|american|germany|german|mexican|mexico|canadian|brazilian|brazil|colombian|colombia|spanish|spain|french|france|italian|italy|british|irish|polish|dutch|russian|chinese|china|japanese|japan|korean|indian|india|nigerian|egyptian|turkish|pakistani|vietnamese|filipino|indonesian|thai|european|peru|chile|venezuela|cuban|cuba`},
 		{SensitiveReligion, `catholics?|christians?|protestants?|evangelicals?|muslims?|jewish|jews?|atheists?|agnostics?|buddhists?|hindus?|sikhs?|mormons?|lutherans?|baptists?|methodists?`},
 		{SensitiveMaritalFamily, `married with (?:two|three|four|five|\d+) (?:children|kids)`},
 		{SensitiveMaritalFamily, `(?:mother|father) of (?:two|three|four|five|\d+)`},

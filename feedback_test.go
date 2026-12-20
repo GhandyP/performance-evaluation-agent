@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -347,16 +348,106 @@ func TestBuildPromptCounterfactualProtectedAttributes(t *testing.T) {
 		t.Fatalf("decode variant: %v", err)
 	}
 
-	basePrompt, _, err := BuildPrompt(review, DefaultRubric())
+	basePrompt, baseReport, err := BuildPrompt(review, DefaultRubric())
 	if err != nil {
 		t.Fatalf("BuildPrompt(base) error = %v", err)
 	}
-	variantPrompt, _, err := BuildPrompt(variant, DefaultRubric())
+	variantPrompt, variantReport, err := BuildPrompt(variant, DefaultRubric())
 	if err != nil {
 		t.Fatalf("BuildPrompt(variant) error = %v", err)
 	}
 
 	if basePrompt != variantPrompt {
 		t.Fatalf("prompts differ although inputs differ only in protected attributes:\nbase:\n%s\nvariant:\n%s", basePrompt, variantPrompt)
+	}
+	if !reflect.DeepEqual(baseReport, variantReport) {
+		t.Fatalf("redaction reports differ although inputs differ only in protected attributes:\nbase=%+v\nvariant=%+v", baseReport, variantReport)
+	}
+}
+
+// TestBuildPromptAllClassesLeakSweep runs one review whose goal details and
+// evidence notes carry at least one phrase of every SensitiveClass and asserts
+// three things at the BuildPrompt level: every class is counted at least once
+// in the RedactionReport, no raw sensitive phrase survives into the prompt,
+// and the non-sensitive performance text is preserved.
+func TestBuildPromptAllClassesLeakSweep(t *testing.T) {
+	rawPhrases := map[SensitiveClass]string{
+		SensitiveAge:           "45 years old",
+		SensitiveGender:        "she/her",
+		SensitiveEthnicity:     "Latina",
+		SensitiveNationality:   "German",
+		SensitiveReligion:      "Catholic",
+		SensitiveMaritalFamily: "married with two children",
+		SensitiveDisability:    "hearing disability",
+		SensitiveHealth:        "chronic migraine",
+	}
+
+	review := ReviewInput{
+		Goals: []Goal{{
+			ID:    "G1",
+			Title: "Lead the billing reliability workstream",
+			Details: "The 45 years old Latina teammate, Catholic and married with two children, " +
+				"drives the billing reliability workstream with weekly stakeholder updates.",
+		}},
+		Evidence: []Evidence{
+			{
+				ID:     "E1",
+				Source: "Jira BILL-482",
+				Note: "The she/her German engineer closed the cutover two days before the deadline " +
+					"despite a chronic migraine and a hearing disability.",
+			},
+			{
+				ID:     "E2",
+				Source: "Peer feedback",
+				Note:   "Teammates praised the handoff documentation and the weekly status summaries.",
+			},
+		},
+		Period: Period{Start: "2026-01-01", End: "2026-06-30"},
+	}
+
+	prompt, report, err := BuildPrompt(review, DefaultRubric())
+	if err != nil {
+		t.Fatalf("BuildPrompt() error = %v", err)
+	}
+
+	// Every one of the 8 classes must be counted at least once.
+	for _, c := range AllSensitiveClasses {
+		if got := report.Counts[c]; got < 1 {
+			t.Errorf("Counts[%s] = %d, want >= 1", c, got)
+		}
+	}
+	if report.Total != len(AllSensitiveClasses) {
+		t.Errorf("Total = %d, want %d (one phrase per class)", report.Total, len(AllSensitiveClasses))
+	}
+
+	// No raw sensitive phrase may survive into the prompt.
+	for c, raw := range rawPhrases {
+		if strings.Contains(prompt, raw) {
+			t.Errorf("prompt leaks raw %s value %q", c, raw)
+		}
+		rendered := fmt.Sprintf("%+v", report)
+		if strings.Contains(rendered, raw) {
+			t.Errorf("report leaks raw %s value %q", c, raw)
+		}
+	}
+
+	// The non-sensitive performance text must be preserved.
+	for _, want := range []string{
+		"billing reliability workstream",
+		"closed the cutover two days before the deadline",
+		"handoff documentation",
+		"weekly stakeholder updates",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("prompt does not preserve non-sensitive text %q", want)
+		}
+	}
+
+	// The redaction tokens must be present in place of the raw phrases.
+	for _, c := range AllSensitiveClasses {
+		token := "[REDACTED:" + string(c) + "]"
+		if !strings.Contains(prompt, token) {
+			t.Errorf("prompt does not contain token %s", token)
+		}
 	}
 }
