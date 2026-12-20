@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Vet packages
+        run: go vet ./...
+
+      - name: Run race-enabled test suite
+        run: go test -race -v ./...
+
+      - name: Build all packages
+        run: go build ./...
+
+      - name: Zero-key offline CLI smoke check
+        run: GOOGLE_API_KEY= go run . --demo --format json > /dev/null
