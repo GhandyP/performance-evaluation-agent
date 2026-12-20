@@ -58,13 +58,13 @@
 
 ## Tasks
 
-- [ ] `T1` (`S1`) — Bootstrap standalone Go module + ADK v2 deps, git init on `main`/branch, `.gitignore`, `LICENSE`, `Makefile` | Route: gentle-ai-worker | Risk: item 5 (dependency/toolchain bootstrap) | Commit: pending
-- [ ] `T2` (`S2`) — `schema.go` contract types + `schema_test.go` (shape, evidence ref, rejections) | Route: gentle-ai-worker | Risk: none | Commit: pending
-- [ ] `T3` (`S3`) — Protected-attribute filter/redaction in `feedback.go` + counterfactual tests | Route: gentle-ai-worker | Risk: item 2 (privacy boundary over sensitive data) | Commit: pending
-- [ ] `T4` (`S4`, `S5`) — `adkrunner.go` (ADK v2 wiring, OutputSchema, offline model, Tools nil) + evidence-link validation and rubric versioning + tests | Route: gentle-ai-worker | Risk: item 2 (guard: no write tool, live-key handling) | Commit: pending
-- [ ] `T5` (`S6`) — `testdata/reviews.json` five fixture classes + safety tests | Route: gentle-ai-worker | Risk: none | Commit: pending
-- [ ] `T6` (`S7`) — `approval.go` two-phase manager+HR gate, `adapters/hris.go` import + dry-run export, `main.go` CLI + tests | Route: gentle-ai-worker | Risk: item 2 (approval/export privilege boundary) | Commit: pending
-- [ ] `T7` (`S8`) — README rewrite, `.github/workflows/ci.yml`, Makefile polish, ODD closure | Route: gentle-ai-worker | Risk: item 5 (CI workflow) | Commit: pending
+- [x] `T1` (`S1`) — Bootstrap standalone Go module + ADK v2 deps, git init on `main`/branch, `.gitignore`, `LICENSE`, `Makefile` | Route: gentle-ai-worker | Risk: item 5 (dependency/toolchain bootstrap) | Commit: `26afe77` (scaffold on `main`: `711787f`)
+- [x] `T2` (`S2`) — `schema.go` contract types + `schema_test.go` (shape, evidence ref, rejections) | Route: gentle-ai-worker | Risk: none | Commit: `40b1eb9`
+- [x] `T3` (`S3`) — Protected-attribute filter/redaction in `redaction.go` (called from `feedback.go` `BuildPrompt`) + counterfactual tests | Route: gentle-ai-worker | Risk: item 2 (privacy boundary over sensitive data) | Commit: `eae967a`
+- [x] `T4` (`S4`, `S5`) — `adkrunner.go` (ADK v2 wiring, OutputSchema, offline model, Tools nil) + `feedback.go` evidence-link validation and rubric versioning + tests | Route: gentle-ai-worker | Risk: item 2 (guard: no write tool, live-key handling) | Commits: `e6e3794`, `e0c7222`
+- [x] `T5` (`S6`) — `testdata/reviews.json` five fixture classes + `fixtures_test.go` safety tests | Route: gentle-ai-worker | Risk: none | Commit: `76cc63e`
+- [x] `T6` (`S7`) — `approval.go` two-phase manager+HR gate, `adapters/hris.go` import + dry-run export, `main.go` CLI + tests | Route: gentle-ai-worker | Risk: item 2 (approval/export privilege boundary) | Commit: `291b226`
+- [x] `T7` (`S8`) — README rewrite, `.github/workflows/ci.yml`, Makefile polish, ODD closure | Route: gentle-ai-worker | Risk: item 5 (CI workflow) | Commit: `2d1a51e`
 
 ## Log
 
@@ -73,3 +73,5 @@
 - **L3 (2026-12-20, evidence):** Engram daemon 3.7.2 on `127.0.0.1:7437` healthy (`/health` 200 in ~1 ms); the earlier 15 s+ stalls were episodic (doctor 85 s → 16 s; project-scoped search 28 s → 0.07 s; no outbound sockets, 0 % CPU); `engram doctor`: 4 ok, 4 warnings (ambiguous active runtime sessions for this project, manual-session project mismatch, 30 session/directory mismatches, 40 unowned sessions), 1 blocked (`sync_mutation_required_fields`, 1,669 cloud-sync findings), 1 error (`sync_target_closed_space`, 124 legacy cloud targets). Memory tools (`mem_context`, `mem_search`) verified working.
 - **L4 (2026-12-20, evidence):** Prior portfolio template from `/home/ghandy/Documents/55-employee-onboarding`: flat layout, module `github.com/GhandyP/employee-onboarding-agent`, Go 1.27.4, `google.golang.org/adk/v2 v2.9.2`, `google.golang.org/genai v1.77.0`, `StaticOfflineModel` implementing `model.LLM`, MIT License, Makefile targets test/lint/build/demo/demo-json/clean, CI running vet/test -race/build/offline smoke. `/home/ghandy/Documents/54-cv-candidate-screening` is the `internal/`-layered variant. This project currently holds only `README.md` + `main.go` (+ `.atl/` tool metadata); no `go.mod`, no git repo, no tests.
 - **L5 (2026-12-20, decision):** ODD document created for user evaluation. Implementation (`T1`–`T7`) not started pending approval of scope, module/repo name, and layout choice (flat 55 style vs `internal/` 54 style).
+- **L6 (2026-12-20, user, verbatim):** "bueno en ese caso vamos a implementar el odd para tener mi proyecto para portafolio , recuerda con un x100 de velocidad, haciendo todo el trabajo paralelo que sea posible , y sin perder caliad ni elementos ni estructuras"
+- **L7 (2026-12-20, evidence):** Implemented T1–T7 in parallel waves with disjoint writer surfaces (flat layout, module `github.com/GhandyP/performance-evaluation-agent`, Go 1.27.4, adk/v2 v2.9.2, genai v1.77.0). Full checks observed: `gofmt -l .` empty, `go vet ./...` exit 0, `GOOGLE_API_KEY= go test -race -count=1 ./...` ok (main 9.754s, adapters 1.018s), `GOOGLE_API_KEY= go run . --demo --format json` exit 0. Commits on `feat/performance-evaluation-portfolio`: `26afe77`, `40b1eb9`, `eae967a`, `e6e3794`, `e0c7222`, `76cc63e`, `291b226`, `2d1a51e`. Deliberate deviation: the "export withheld" notice prints to stdout in markdown mode and stderr in json mode so `--demo --format json` stdout stays parseable. No push/PR/merge performed.
