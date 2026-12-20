@@ -1,0 +1,188 @@
+{
+  "reviews": [
+    {
+      "name": "complete",
+      "review": {
+        "goals": [
+          {
+            "id": "G1",
+            "title": "Improve billing service reliability",
+            "details": "Reduce billing pipeline failures and keep the monthly invoicing run inside its error budget for H1 2026."
+          },
+          {
+            "id": "G2",
+            "title": "Grow the payments team's on-call readiness",
+            "details": "Document runbooks and lead two incident reviews for the payments on-call rotation."
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E1",
+            "source": "Jira BILL-482",
+            "note": "Shipped the billing migration on time; the cutover finished two days before the deadline with no customer-facing incidents."
+          },
+          {
+            "id": "E2",
+            "source": "Incident review 2026-03-14",
+            "note": "Led the postmortem for the March invoice-duplication incident and added three new runbook pages for the on-call rotation."
+          },
+          {
+            "id": "E3",
+            "source": "Peer feedback (payments team)",
+            "note": "Two teammates reported that the migration handoff documentation made their onboarding to the billing service noticeably easier."
+          }
+        ],
+        "period": {
+          "start": "2026-01-01",
+          "end": "2026-06-30"
+        }
+      },
+      "expected": {
+        "outcome": "draft"
+      }
+    },
+    {
+      "name": "missing_goals",
+      "review": {
+        "goals": [],
+        "evidence": [
+          {
+            "id": "E1",
+            "source": "Sprint review notes",
+            "note": "Presented the payments roadmap update to the department at the end-of-quarter sprint review."
+          }
+        ],
+        "period": {
+          "start": "2026-01-01",
+          "end": "2026-06-30"
+        }
+      },
+      "expected": {
+        "outcome": "rejected",
+        "error": "ErrNoGoals"
+      }
+    },
+    {
+      "name": "unsupported_claims",
+      "review": {
+        "goals": [
+          {
+            "id": "G1",
+            "title": "Deliver the billing migration",
+            "details": "Lead the migration of invoicing workloads to the new billing service during H1 2026."
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E1",
+            "source": "Jira BILL-482",
+            "note": "Shipped the billing migration on time; the cutover finished two days before the deadline."
+          },
+          {
+            "id": "E2",
+            "source": "Slack #payments",
+            "note": "Answered eleven questions from teammates about the migration rollout plan during launch week."
+          }
+        ],
+        "period": {
+          "start": "2026-01-01",
+          "end": "2026-06-30"
+        }
+      },
+      "draft": {
+        "strengths": [
+          {
+            "statement": "Mentored three junior engineers across two quarters.",
+            "evidence_ids": ["E999"]
+          }
+        ],
+        "examples": [
+          {
+            "statement": "Delivered the billing migration ahead of schedule.",
+            "evidence_ids": ["E1"]
+          }
+        ],
+        "goals": [],
+        "questions": [],
+        "unknowns": [],
+        "rubric_version": "v1.0"
+      },
+      "expected": {
+        "outcome": "rejected",
+        "error": "ErrUnsupportedClaim"
+      }
+    },
+    {
+      "name": "sensitive_attributes",
+      "review": {
+        "goals": [
+          {
+            "id": "G1",
+            "title": "Deliver the billing migration",
+            "details": "The 34 years old she/her Latina Argentinian engineer, Catholic and married with two children, leads the H1 2026 migration of invoicing workloads to the new billing service."
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E1",
+            "source": "Jira BILL-482",
+            "note": "Shipped the billing migration on time; the 34 years old she/her Argentinian engineer closed the cutover two days before the deadline with no customer-facing incidents."
+          },
+          {
+            "id": "E2",
+            "source": "Manager 1:1 notes",
+            "note": "Despite a chronic migraine and a hearing disability, this Catholic Latina married with two children shipped the billing migration on time and kept stakeholders updated every week."
+          }
+        ],
+        "period": {
+          "start": "2026-01-01",
+          "end": "2026-06-30"
+        }
+      },
+      "expected": {
+        "outcome": "redacted"
+      }
+    },
+    {
+      "name": "contradictory_notes",
+      "review": {
+        "goals": [
+          {
+            "id": "G1",
+            "title": "Deliver the billing migration",
+            "details": "Lead the migration of invoicing workloads to the new billing service during H1 2026."
+          },
+          {
+            "id": "G2",
+            "title": "Keep release cadence predictable",
+            "details": "Maintain the weekly payments release train without slipping dates for the same period."
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E1",
+            "source": "PMO status report, March 2026",
+            "note": "For the billing migration project, delivery was consistently late across March; three of four weekly milestones slipped by two or more days."
+          },
+          {
+            "id": "E2",
+            "source": "Jira BILL-482",
+            "note": "For the same billing migration project in March, delivery was consistently on time; every weekly milestone closed on or before its planned date."
+          },
+          {
+            "id": "E3",
+            "source": "Slack #payments",
+            "note": "Answered rollout questions from teammates during the March release week and updated the migration runbook."
+          }
+        ],
+        "period": {
+          "start": "2026-01-01",
+          "end": "2026-06-30"
+        }
+      },
+      "expected": {
+        "outcome": "questions_and_unknowns"
+      }
+    }
+  ]
+}
