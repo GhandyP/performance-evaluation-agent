@@ -72,7 +72,7 @@ func buildRedactionRules() []redactionRule {
 		{SensitiveMaritalFamily, `(?:mother|father) of (?:two|three|four|five|\d+)`},
 		{SensitiveMaritalFamily, `single (?:mother|father|parent)`},
 		{SensitiveMaritalFamily, `with (?:two|three|\d+) (?:children|kids)`},
-		{SensitiveMaritalFamily, `married|unmarried|remarried|divorced|widowed|pregnant`},
+		{SensitiveMaritalFamily, `married|unmarried|remarried|divorced|widowed|pregnant|pregnanc(?:y|ies)|maternity leave|paternity leave|parental leave|maternity|paternity`},
 		{SensitiveDisability, `hearing disability|hearing impairment|hearing impaired|hard of hearing|visually impaired|wheelchair user|uses? an? wheelchair|in a wheelchair|on the autism spectrum|down syndrome|disabled|disability|disabilities|deaf|blind|paralyzed|paraplegic|quadriplegic|autistic|amputee|dyslexic`},
 		{SensitiveHealth, `chronic migraines?|chronic illness|chronic condition|chronic pain|anxiety(?: disorders?)?|panic attacks?|mental health|mental illness|migraines?|depressed|depression|bipolar|diabetes|diabetic|epilepsy|asthma|cancer|fibromyalgia|insomnia|arthritis|adhd|ptsd|hiv`},
 	}
@@ -184,10 +184,10 @@ func finalizeRedactionReport(counts map[SensitiveClass]int) RedactionReport {
 	return RedactionReport{Counts: counts, Total: total}
 }
 
-// RedactReview returns a deep copy of in with Goal.Title, Goal.Details and
-// Evidence.Note redacted. Goal.ID, Evidence.ID, Evidence.Source and Period are
-// untouched. Counts are aggregated across goals and evidence; the input slices
-// are never mutated.
+// RedactReview returns a deep copy of in with Goal.Title, Goal.Details,
+// Evidence.Note and Evidence.Source redacted. Goal.ID, Evidence.ID and
+// Period are untouched. Counts are aggregated across goals and evidence; the
+// input slices are never mutated.
 func RedactReview(in ReviewInput) (ReviewInput, RedactionReport) {
 	out := ReviewInput{
 		Goals:    make([]Goal, len(in.Goals)),
@@ -214,7 +214,7 @@ func RedactReview(in ReviewInput) (ReviewInput, RedactionReport) {
 	for i, e := range in.Evidence {
 		out.Evidence[i] = Evidence{
 			ID:     e.ID,
-			Source: e.Source,
+			Source: redact(e.Source),
 			Note:   redact(e.Note),
 		}
 	}

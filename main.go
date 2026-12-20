@@ -67,7 +67,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		*mode = ModeOffline
 	}
 
-	review, err := loadReviewInput(*input, *fixture)
+	review, err := loadReviewInput(*input, *fixture, explicit["fixture"])
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -152,8 +152,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 // loadReviewInput reads the review input from path. A wrapper file
 // {"reviews":[{"name":...,"review":...}]} yields the entry whose name matches
-// fixture; a bare ReviewInput-shaped object is used directly.
-func loadReviewInput(path, fixture string) (ReviewInput, error) {
+// fixture; a bare ReviewInput-shaped object is used directly, but only when
+// the caller did not explicitly pass --fixture (fixtureExplicit), in which
+// case the mismatch is rejected instead of silently ignoring the flag.
+func loadReviewInput(path, fixture string, fixtureExplicit bool) (ReviewInput, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return ReviewInput{}, fmt.Errorf("read review input %s: %w", path, err)
@@ -179,6 +181,9 @@ func loadReviewInput(path, fixture string) (ReviewInput, error) {
 	}
 
 	var rec adapters.ReviewRecord
+	if fixtureExplicit {
+		return ReviewInput{}, fmt.Errorf("--fixture %q was given, but %s is a bare review object, not a reviews wrapper; omit --fixture or use a wrapper file", fixture, path)
+	}
 	if err := json.Unmarshal(data, &rec); err != nil {
 		return ReviewInput{}, fmt.Errorf("parse review input %s: %w", path, err)
 	}

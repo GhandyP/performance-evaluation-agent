@@ -16,4 +16,5 @@ demo-json:
 	go run . --demo --format json
 
 clean:
-	rm -rf bin coverage.out performance-evaluation-agent 56-performance-evaluation
+	rm -f bin/performance-evaluation-agent coverage.out performance-evaluation-agent 56-performance-evaluation
+	rmdir bin 2>/dev/null || true

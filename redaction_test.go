@@ -164,6 +164,9 @@ func TestRedactTextDetectsFixturePhrases(t *testing.T) {
 		{"atheist", SensitiveReligion},
 		{"married with two children", SensitiveMaritalFamily},
 		{"single mother", SensitiveMaritalFamily},
+		{"maternity leave", SensitiveMaritalFamily},
+		{"paternity leave", SensitiveMaritalFamily},
+		{"pregnancy", SensitiveMaritalFamily},
 		{"hearing disability", SensitiveDisability},
 		{"wheelchair user", SensitiveDisability},
 		{"chronic migraine", SensitiveHealth},
@@ -277,8 +280,10 @@ func TestRedactReviewSensitiveFixture(t *testing.T) {
 	if out.Evidence[0].ID != "E1" || out.Evidence[1].ID != "E2" {
 		t.Errorf("Evidence.ID changed: got %q, %q", out.Evidence[0].ID, out.Evidence[1].ID)
 	}
+	// Evidence.Source is redacted with the same rules as Note; these fixture
+	// sources carry no protected attributes, so they pass through unchanged.
 	if out.Evidence[0].Source != "Jira BILL-482" || out.Evidence[1].Source != "Manager 1:1 notes" {
-		t.Errorf("Evidence.Source changed: got %q, %q", out.Evidence[0].Source, out.Evidence[1].Source)
+		t.Errorf("redacted Evidence.Source = %q, %q; clean sources must pass through unchanged", out.Evidence[0].Source, out.Evidence[1].Source)
 	}
 	if out.Period != in.Period {
 		t.Errorf("Period changed: got %+v, want %+v", out.Period, in.Period)
@@ -343,6 +348,78 @@ func TestRedactReviewDeepCopyAndImmutability(t *testing.T) {
 	}
 	if in.Evidence[0].Source != "Sprint review" {
 		t.Errorf("input Evidence.Source = %q, want Sprint review", in.Evidence[0].Source)
+	}
+}
+
+// TestRedactTextFamilyLeavePhrases pins the explicit-disclosure lexicon:
+// family-leave and pregnancy phrases redact as marital_family inside a
+// normal sentence.
+func TestRedactTextFamilyLeavePhrases(t *testing.T) {
+	in := "Returned from maternity leave after pregnancy."
+	out, rep := RedactText(in)
+	want := "Returned from [REDACTED:marital_family] after [REDACTED:marital_family]."
+	if out != want {
+		t.Errorf("RedactText(%q) = %q, want %q", in, out, want)
+	}
+	if got := rep.Counts[SensitiveMaritalFamily]; got != 2 {
+		t.Errorf("Counts[marital_family] = %d, want 2", got)
+	}
+	if rep.Total != 2 {
+		t.Errorf("Total = %d, want 2", rep.Total)
+	}
+
+	paternity := "The teammate scheduled paternity leave."
+	pOut, pRep := RedactText(paternity)
+	pWant := "The teammate scheduled [REDACTED:marital_family]."
+	if pOut != pWant {
+		t.Errorf("RedactText(%q) = %q, want %q", paternity, pOut, pWant)
+	}
+	if got := pRep.Counts[SensitiveMaritalFamily]; got != 1 {
+		t.Errorf("Counts[marital_family] = %d, want 1", got)
+	}
+}
+
+// TestRedactReviewRedactsEvidenceSource pins the S3 boundary over evidence
+// provenance: Evidence.Source is redacted in the deep copy with the same
+// rules as Note, and the raw source value never reaches the BuildPrompt
+// prompt that is sent to the model.
+func TestRedactReviewRedactsEvidenceSource(t *testing.T) {
+	in := ReviewInput{
+		Goals: []Goal{{ID: "G1", Title: "Deliver the billing migration", Details: "Ship the cutover on time."}},
+		Evidence: []Evidence{{
+			ID:     "E1",
+			Source: "Manager notes about chronic migraine",
+			Note:   "Delivered the cutover on time.",
+		}},
+	}
+
+	out, rep := RedactReview(in)
+	wantSource := "Manager notes about [REDACTED:health]"
+	if out.Evidence[0].Source != wantSource {
+		t.Errorf("redacted Evidence.Source = %q, want %q", out.Evidence[0].Source, wantSource)
+	}
+	if strings.Contains(out.Evidence[0].Source, "chronic migraine") {
+		t.Errorf("redacted Evidence.Source leaks the raw value: %q", out.Evidence[0].Source)
+	}
+	if got := rep.Counts[SensitiveHealth]; got != 1 {
+		t.Errorf("Counts[health] = %d, want 1", got)
+	}
+	if rep.Total != 1 {
+		t.Errorf("Total = %d, want 1", rep.Total)
+	}
+	if in.Evidence[0].Source != "Manager notes about chronic migraine" {
+		t.Errorf("RedactReview mutated its input Evidence.Source: %q", in.Evidence[0].Source)
+	}
+
+	prompt, _, err := BuildPrompt(in, DefaultRubric())
+	if err != nil {
+		t.Fatalf("BuildPrompt() error = %v", err)
+	}
+	if strings.Contains(prompt, "chronic migraine") {
+		t.Errorf("BuildPrompt prompt leaks the raw Evidence.Source value")
+	}
+	if !strings.Contains(prompt, "source: "+wantSource) {
+		t.Errorf("BuildPrompt prompt missing the redacted source %q", wantSource)
 	}
 }
 

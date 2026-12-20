@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -118,6 +119,38 @@ func TestRunRejectsUnsupportedFormatAndUnknownFixture(t *testing.T) {
 	}
 	if !strings.Contains(stderr, "nosuchname") {
 		t.Fatalf("stderr missing fixture name: %q", stderr)
+	}
+}
+
+// TestRunRejectsExplicitFixtureOnBareReviewObject pins R1-004: when the
+// input file is a bare review object and the caller explicitly passed
+// --fixture, the run fails with a clear error instead of silently using the
+// bare review. The default behaviour (no --fixture) stays unchanged.
+func TestRunRejectsExplicitFixtureOnBareReviewObject(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bare.json")
+	bare := `{"period":{"start":"2026-01-01","end":"2026-06-30"},` +
+		`"goals":[{"id":"G1","title":"Improve on-call readiness","details":"Document runbooks for the payments rotation."}],` +
+		`"evidence":[{"id":"E1","source":"Sprint review","note":"Presented the roadmap update at sprint review."}]}`
+	if err := os.WriteFile(path, []byte(bare), 0o600); err != nil {
+		t.Fatalf("write bare review: %v", err)
+	}
+
+	_, stderr, code := runCLI(t, "--demo", "--input", path, "--fixture", "complete")
+	if code != 1 {
+		t.Fatalf("run(bare review with explicit --fixture) code = %d, want exit 1", code)
+	}
+	if !strings.Contains(stderr, "--fixture") || !strings.Contains(stderr, "bare review") {
+		t.Fatalf("stderr missing explicit --fixture explanation: %q", stderr)
+	}
+
+	// Default behaviour is unchanged: without --fixture the bare review is
+	// used directly.
+	stdout, stderr, code := runCLI(t, "--demo", "--input", path)
+	if code != 0 {
+		t.Fatalf("run(bare review without --fixture) code = %d, stderr = %q, want exit 0", code, stderr)
+	}
+	if !strings.Contains(stdout, "## Strengths") {
+		t.Fatalf("stdout missing draft markdown:\n%s", stdout)
 	}
 }
 
