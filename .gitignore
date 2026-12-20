@@ -1,0 +1,28 @@
+# Local harness & agent artifacts
+.atl/
+skills/
+
+# Binaries & build artifacts
+performance-evaluation-agent
+56-performance-evaluation
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Editor & OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
